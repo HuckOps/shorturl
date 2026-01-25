@@ -7,6 +7,7 @@ import (
 	"shoturl/config"
 	"shoturl/services"
 	"shoturl/utils/restful"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -66,5 +67,10 @@ func RedirectShortURL(c *gin.Context) {
 		c.String(http.StatusInternalServerError, err.Error())
 		return
 	}
+	
+	c.Header("Cache-Control", "public, max-age=86400")
+	expiresTime := time.Now().Add(24 * time.Hour).UTC().Format(time.RFC1123)
+	c.Header("Expires", expiresTime)
+	
 	c.Redirect(http.StatusMovedPermanently, shortURL)
 }
