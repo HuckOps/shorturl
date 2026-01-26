@@ -19,11 +19,19 @@ type redis struct {
 	DB       int    `yaml:"db"`
 }
 
+type OIDC struct {
+	Provider     string `yaml:"provider"`
+	ClientID     string `yaml:"client_id"`
+	ClientSecret string `yaml:"client_secret"`
+	RedirectURL  string `yaml:"redirect_url"`
+}
+
 type Config struct {
 	MachineID int64            `yaml:"machine_id"`
 	MysqlDSN  string           `yaml:"mysql_dsn"`
 	Redis     redis            `yaml:"redis"`
 	ShortURL  shorturlEntrance `yaml:"shouturl_entrance"`
+	OIDC      OIDC             `yaml:"oidc"`
 }
 
 func Init(configPath string) error {

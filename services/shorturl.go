@@ -11,8 +11,8 @@ import (
 )
 
 type ShortURLService interface {
-	CreateShortURL(ctx context.Context, source string) (*models.ShortURL, error)
-	GetSourceURL(ctx context.Context, encoded string) (string, error)
+	CreateShortURL(ctx context.Context, userID string, origin string) (*models.ShortURL, error)
+	GetOriginURL(ctx context.Context, encoded string) (string, error)
 }
 
 type shortURLService struct {
@@ -25,8 +25,8 @@ func NewShortURLService() ShortURLService {
 	}
 }
 
-func (s *shortURLService) CreateShortURL(ctx context.Context, source string) (*models.ShortURL, error) {
-	shorturl, err := s.ShortURLRepo.GetShortURLBySource(ctx, source)
+func (s *shortURLService) CreateShortURL(ctx context.Context, userID string, origin string) (*models.ShortURL, error) {
+	shorturl, err := s.ShortURLRepo.GetShortURLByOrigin(ctx, userID, origin)
 	if err == nil {
 		return shorturl, nil
 	}
@@ -40,18 +40,18 @@ func (s *shortURLService) CreateShortURL(ctx context.Context, source string) (*m
 		return nil, err
 	}
 
-	shorturl, err = s.ShortURLRepo.CreateShortURL(ctx, source, id)
+	shorturl, err = s.ShortURLRepo.CreateShortURL(ctx, userID, origin, id)
 	if err != nil {
 		return nil, err
 	}
 	return shorturl, nil
 }
 
-func (s *shortURLService) GetSourceURL(ctx context.Context, encoded string) (string, error) {
-	var source string
+func (s *shortURLService) GetOriginURL(ctx context.Context, encoded string) (string, error) {
+	var origin string
 
-	if err := utils.Rds.Get(ctx, encoded).Scan(&source); err == nil {
-		return source, nil
+	if err := utils.Rds.Get(ctx, encoded).Scan(&origin); err == nil {
+		return origin, nil
 	}
 
 	shorturl, err := s.ShortURLRepo.GetShortURL(ctx, encoded)
@@ -66,7 +66,7 @@ func (s *shortURLService) GetSourceURL(ctx context.Context, encoded string) (str
 		err := utils.Rds.Set(
 			cacheCtx,
 			encoded,
-			shorturl.Source,
+			shorturl.Origin,
 			3600*time.Second,
 		).Err()
 
@@ -75,5 +75,5 @@ func (s *shortURLService) GetSourceURL(ctx context.Context, encoded string) (str
 		}
 	}()
 
-	return shorturl.Source, nil
+	return shorturl.Origin, nil
 }

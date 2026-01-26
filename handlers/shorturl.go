@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -9,14 +10,27 @@ import (
 	"shoturl/utils/restful"
 	"time"
 
+	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/gin-gonic/gin"
 )
 
 type CreateShortRequest struct {
-	Source string `json:"source"`
+	Origin string `json:"origin"`
 }
 
 func CreateShortURL(c *gin.Context) {
+	verifier, ok := c.Get("verifier")
+	if !ok {
+		c.String(http.StatusInternalServerError, "无效的token")
+		return
+	}
+
+	verifierInfo, ok := verifier.(oidc.IDToken)
+	if !ok {
+		c.String(http.StatusInternalServerError, "无效的token")
+		return
+	}
+
 	var request CreateShortRequest
 	if err := c.Bind(&request); err != nil {
 		c.JSON(http.StatusBadRequest, restful.Restful[any]{
@@ -26,7 +40,7 @@ func CreateShortURL(c *gin.Context) {
 		})
 		return
 	}
-	parsedURL, err := url.Parse(request.Source)
+	parsedURL, err := url.Parse(request.Origin)
 	if parsedURL.Scheme == "" || parsedURL.Host == "" || (parsedURL.Scheme != "http" && parsedURL.Scheme != "https") {
 		c.JSON(http.StatusBadRequest, restful.Restful[any]{
 			Code: restful.Fail,
@@ -44,7 +58,9 @@ func CreateShortURL(c *gin.Context) {
 		return
 	}
 	svc := services.NewShortURLService()
-	shortURL, err := svc.CreateShortURL(c, request.Source)
+	s, err := json.Marshal(verifierInfo)
+	fmt.Println(string(s), err)
+	shortURL, err := svc.CreateShortURL(c, verifierInfo.Subject, request.Origin)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, restful.Restful[any]{
 			Code: restful.Fail,
@@ -62,15 +78,15 @@ func CreateShortURL(c *gin.Context) {
 
 func RedirectShortURL(c *gin.Context) {
 	encode := c.Param("encoded")
-	shortURL, err := services.NewShortURLService().GetSourceURL(c.Request.Context(), encode)
+	origin, err := services.NewShortURLService().GetOriginURL(c.Request.Context(), encode)
 	if err != nil {
 		c.String(http.StatusInternalServerError, err.Error())
 		return
 	}
-	
+
 	c.Header("Cache-Control", "public, max-age=86400")
 	expiresTime := time.Now().Add(24 * time.Hour).UTC().Format(time.RFC1123)
 	c.Header("Expires", expiresTime)
-	
-	c.Redirect(http.StatusMovedPermanently, shortURL)
+
+	c.Redirect(http.StatusMovedPermanently, origin)
 }

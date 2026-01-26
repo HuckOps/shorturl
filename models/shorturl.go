@@ -12,6 +12,8 @@ type ShortURL struct {
 	UpdatedAt time.Time             `json:"updated_at"`
 	DeletedAt soft_delete.DeletedAt `gorm:"index" json:"-"`
 
-	Source  string `gorm:"type:varchar(500);unique" json:"source"`
+	Origin  string `gorm:"type:varchar(500);unique" json:"origin"`
 	Encoded string `gorm:"type:varchar(200);unique" json:"encoded"`
+
+	UserID string `gorm:"type:varchar(200)" json:"user_id"`
 }

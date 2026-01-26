@@ -7,9 +7,9 @@ import (
 )
 
 type ShortURLRepo interface {
-	CreateShortURL(ctx context.Context, source string, encoded string) (*models.ShortURL, error)
+	CreateShortURL(ctx context.Context, userID string, origin string, encoded string) (*models.ShortURL, error)
 	GetShortURL(ctx context.Context, encoded string) (*models.ShortURL, error)
-	GetShortURLBySource(ctx context.Context, source string) (*models.ShortURL, error)
+	GetShortURLByOrigin(ctx context.Context, userID string, origin string) (*models.ShortURL, error)
 }
 
 type shortURLRepo struct{}
@@ -18,9 +18,9 @@ func NewShortURLRepo() ShortURLRepo {
 	return &shortURLRepo{}
 }
 
-func (r shortURLRepo) GetShortURLBySource(ctx context.Context, source string) (*models.ShortURL, error) {
+func (r shortURLRepo) GetShortURLByOrigin(ctx context.Context, userID string, origin string) (*models.ShortURL, error) {
 	var su models.ShortURL
-	err := utils.DB.WithContext(ctx).Where("source = ?", source).First(&su).Error
+	err := utils.DB.WithContext(ctx).Where("user_id = ? AND origin = ?", userID, origin).First(&su).Error
 	return &su, err
 }
 
@@ -30,9 +30,10 @@ func (r shortURLRepo) GetShortURL(ctx context.Context, encoded string) (*models.
 	return &su, err
 }
 
-func (r shortURLRepo) CreateShortURL(ctx context.Context, source string, encoded string) (*models.ShortURL, error) {
+func (r shortURLRepo) CreateShortURL(ctx context.Context, userID string, origin string, encoded string) (*models.ShortURL, error) {
 	su := models.ShortURL{
-		Source:  source,
+		UserID:  userID,
+		Origin:  origin,
 		Encoded: encoded,
 	}
 	err := utils.DB.WithContext(ctx).Create(&su).Error
