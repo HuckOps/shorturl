@@ -5,6 +5,7 @@ A high-performance URL shortener service built with Go, Gin framework, Redis cac
 ## Features
 
 ### Core Features
+
 - **URL Shortening**: Convert long URLs into short, easy-to-share links
 - **High Performance**: Optimized with Redis caching for fast access
 - **RESTful API**: Clean and simple API endpoints
@@ -13,6 +14,7 @@ A high-performance URL shortener service built with Go, Gin framework, Redis cac
 - **Configurable**: YAML-based configuration for easy setup
 
 ### Advanced Features
+
 - **Bloom Filter**: Fast existence check to reduce database load
 - **Fault Tolerance**: Graceful degradation when Redis is unavailable
 - **Data Consistency**: Write protection when Redis is down
@@ -22,6 +24,7 @@ A high-performance URL shortener service built with Go, Gin framework, Redis cac
 ## Tech Stack
 
 ### Backend
+
 - **Go 1.25.5**: Backend language
 - **Gin 1.11.0**: HTTP web framework
 - **Redis**: Caching layer and Bloom filter storage
@@ -31,6 +34,7 @@ A high-performance URL shortener service built with Go, Gin framework, Redis cac
 - **Snowflake**: Unique ID generation
 
 ### Frontend
+
 - **React**: UI framework
 - **UmiJS**: Application framework
 - **TDesign**: UI component library
@@ -41,6 +45,7 @@ A high-performance URL shortener service built with Go, Gin framework, Redis cac
 ### Data Flow
 
 #### Create Short URL
+
 ```
 Request → Bloom Filter Check → Database Write → Response
          ↓
@@ -48,6 +53,7 @@ Request → Bloom Filter Check → Database Write → Response
 ```
 
 #### Get Origin URL
+
 ```
 Request → Bloom Filter Check → Cache → Response
          ↓              ↓
@@ -56,15 +62,16 @@ Request → Bloom Filter Check → Cache → Response
 
 ### Fault Tolerance Strategy
 
-| Scenario | Write Operation | Read Operation | Data Consistency |
-|----------|----------------|---------------|------------------|
-| Normal | ✅ Allowed | ✅ Cache + Bloom Filter | ✅ Consistent |
-| Redis Down | ❌ Rejected | ✅ Database Only | ✅ Protected |
-| Database Down | ❌ Rejected | ❌ Failed | ✅ Protected |
+| Scenario      | Write Operation | Read Operation          | Data Consistency |
+| ------------- | --------------- | ----------------------- | ---------------- |
+| Normal        | ✅ Allowed      | ✅ Cache + Bloom Filter | ✅ Consistent    |
+| Redis Down    | ❌ Rejected     | ✅ Database Only        | ✅ Protected     |
+| Database Down | ❌ Rejected     | ❌ Failed               | ✅ Protected     |
 
 ## Installation
 
 ### Prerequisites
+
 - Go 1.25.5+
 - Redis 6.0+ (with Bloom Filter module)
 - MySQL 5.7+
@@ -159,6 +166,7 @@ npm run build
 ### API Endpoints
 
 #### Create Short URL
+
 ```bash
 curl -X POST http://localhost:8080/api/shorturl \
   -H "Authorization: Bearer YOUR_TOKEN" \
@@ -167,17 +175,20 @@ curl -X POST http://localhost:8080/api/shorturl \
 ```
 
 #### Redirect to Original URL
+
 ```bash
 curl http://localhost:8080/m/abc123
 ```
 
 #### List User's Short URLs
+
 ```bash
 curl -X GET http://localhost:8080/api/shorturl/manage?page=1&pageSize=10 \
   -H "Authorization: Bearer YOUR_TOKEN"
 ```
 
 #### Delete Short URL
+
 ```bash
 curl -X DELETE http://localhost:8080/api/shorturl/{id} \
   -H "Authorization: Bearer YOUR_TOKEN"
@@ -194,6 +205,7 @@ go run cmd/bloomfilterRebuilder/main.go --config=config.yaml --chunk-size=10000
 ```
 
 **Options**:
+
 - `--config`: Path to config file (default: `config.yaml`)
 - `--chunk-size`: Number of records to process per chunk (default: `10000`)
 
@@ -203,10 +215,11 @@ go run cmd/bloomfilterRebuilder/main.go --config=config.yaml --chunk-size=10000
 
 ```yaml
 service:
-  bloomfilter_enable: true  # Enable/disable bloom filter
+  bloomfilter_enable: true # Enable/disable bloom filter
 ```
 
 When `bloomfilter_enable` is set to `false`:
+
 - Bloom filter checks are skipped
 - All requests go directly to database
 - No write protection when Redis is down
@@ -249,6 +262,7 @@ Example log entry:
 ### Metrics (Future Enhancement)
 
 Consider adding Prometheus metrics for:
+
 - Request rate
 - Cache hit ratio
 - Bloom filter false positive rate
@@ -259,6 +273,7 @@ Consider adding Prometheus metrics for:
 ### Redis Connection Issues
 
 If Redis is down:
+
 - **Write operations**: Will be rejected with "Service temporarily unavailable"
 - **Read operations**: Will fall back to database (slower but available)
 - **Solution**: Fix Redis connection or disable Bloom filter temporarily
@@ -266,6 +281,7 @@ If Redis is down:
 ### Bloom Filter False Positives
 
 If you encounter false positives:
+
 - **Cause**: Bloom filter has a small false positive rate (typically < 1%)
 - **Impact**: Minor - will check database and return appropriate error
 - **Solution**: Rebuild Bloom filter with larger capacity
@@ -273,27 +289,13 @@ If you encounter false positives:
 ### Data Consistency Issues
 
 If you suspect data inconsistency:
+
 1. Check logs for database write failures
 2. Rebuild Bloom filter:
    ```bash
    go run cmd/bloomfilterRebuilder/main.go --config=config.yaml
    ```
 3. Verify data in both database and Bloom filter
-
-## Performance
-
-### Benchmarks
-
-- **Create URL**: ~1ms (Redis + Database)
-- **Get URL**: ~0.1ms (Cache hit), ~5ms (Database query)
-- **Bloom Filter Check**: ~0.01ms
-
-### Optimization Tips
-
-1. **Enable Bloom Filter**: Reduces database load by ~90%
-2. **Cache Configuration**: Adjust TTL based on access patterns
-3. **Database Indexes**: Ensure `encoded` and `user_id` columns are indexed
-4. **Connection Pool**: Configure Redis and MySQL connection pools appropriately
 
 ## License
 
