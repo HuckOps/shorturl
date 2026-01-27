@@ -26,12 +26,17 @@ type OIDC struct {
 	RedirectURL  string `yaml:"redirect_url"`
 }
 
+type service struct {
+	BloomfilterEnable bool `yaml:"bloomfilter_enable"`
+}
+
 type Config struct {
 	MachineID int64            `yaml:"machine_id"`
 	MysqlDSN  string           `yaml:"mysql_dsn"`
 	Redis     redis            `yaml:"redis"`
 	ShortURL  shorturlEntrance `yaml:"shouturl_entrance"`
 	OIDC      OIDC             `yaml:"oidc"`
+	Service   service          `yaml:"service"`
 }
 
 func Init(configPath string) error {
