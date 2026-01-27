@@ -1,6 +1,6 @@
 import { deleteShortURL, getShortURLs } from "@/service/api";
 import { useEffect, useState } from "react";
-import { Button, loading, message, Popconfirm, Table } from "tdesign-react";
+import { Button, message, Popconfirm, Table } from "tdesign-react";
 import Title from "tdesign-react/es/typography/Title";
 
 export default function () {
