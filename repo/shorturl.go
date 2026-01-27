@@ -12,6 +12,9 @@ type ShortURLRepo interface {
 	GetShortURLByOrigin(ctx context.Context, userID string, origin string) (*models.ShortURL, error)
 	GetShortURLsByUserIDPagination(ctx context.Context, userID string, page int, pageSize int) (int64, []*models.ShortURL, error)
 	DeleteShortURL(ctx context.Context, userID string, id string) (*models.ShortURL, error)
+
+	GetShortURLsCount(ctx context.Context) (int64, error)
+	GetShortURLsByOffsetLimit(ctx context.Context, offset int, limit int) ([]*models.ShortURL, error)
 }
 
 type shortURLRepo struct{}
@@ -59,4 +62,20 @@ func (r shortURLRepo) DeleteShortURL(ctx context.Context, userID string, id stri
 	var su models.ShortURL
 	err := utils.DB.WithContext(ctx).Where("user_id = ? AND id = ?", userID, id).Delete(&su).Error
 	return &su, err
+}
+
+func (r shortURLRepo) GetShortURLsCount(ctx context.Context) (int64, error) {
+	var total int64
+	err := utils.DB.WithContext(ctx).Model(&models.ShortURL{}).Count(&total).Error
+	return total, err
+}
+
+func (r shortURLRepo) GetShortURLsByOffsetLimit(ctx context.Context, offset int, limit int) ([]*models.ShortURL, error) {
+	var shortURLs []*models.ShortURL
+	err := utils.DB.WithContext(ctx).
+		Order("id ASC").
+		Offset(offset).
+		Limit(limit).
+		Find(&shortURLs).Error
+	return shortURLs, err
 }

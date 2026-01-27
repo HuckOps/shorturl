@@ -1,7 +1,6 @@
 package utils
 
 import (
-	"fmt"
 	"net/http"
 	"strings"
 
@@ -21,7 +20,6 @@ func AuthMiddleware() gin.HandlerFunc {
 			c.String(http.StatusUnauthorized, "无效的token")
 			return
 		}
-		fmt.Println(*verifier)
 		c.Set("verifier", *verifier)
 		// 从verifier中提取用户信息
 		// ...
