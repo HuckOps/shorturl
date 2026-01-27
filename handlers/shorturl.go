@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -67,8 +66,7 @@ func CreateShortURL(c *gin.Context) {
 		return
 	}
 	svc := services.NewShortURLService()
-	s, err := json.Marshal(verifierInfo)
-	fmt.Println(string(s), err)
+
 	shortURL, err := svc.CreateShortURL(c, verifierInfo.Subject, request.Origin)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, restful.Restful[any]{

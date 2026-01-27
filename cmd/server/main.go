@@ -7,6 +7,7 @@ import (
 	"shoturl/config"
 	"shoturl/routes"
 	"shoturl/utils"
+	"shoturl/utils/logger"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -34,6 +35,9 @@ func main() {
 	if err := utils.InitOIDC(ctx); err != nil {
 		panic(err)
 	}
+
+	logger.InitLogger()
+	defer logger.Sync()
 
 	r := gin.New()
 
