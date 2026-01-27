@@ -4,8 +4,6 @@ import HeadMenu from "tdesign-react/es/menu/HeadMenu";
 import MenuItem from "tdesign-react/es/menu/MenuItem";
 import { Outlet, history, useLocation } from "umi";
 export default function () {
-  const a = useLocation();
-  console.log(a);
   const auth = useAuth();
   if (auth.isLoading) {
     return (
