@@ -32,8 +32,12 @@ export default function () {
           />
         }
       >
-        <MenuItem value={"home"}>创建短链接</MenuItem>
-        <MenuItem value={"manage"}>管理我的短连接</MenuItem>
+        <MenuItem value={"home"} onClick={() => history.push("/")}>
+          创建短链接
+        </MenuItem>
+        <MenuItem value={"manage"} onClick={() => history.push("/manage")}>
+          管理我的短连接
+        </MenuItem>
         <MenuItem value={"docs"}>文档</MenuItem>
       </HeadMenu>
       <Outlet />

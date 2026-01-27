@@ -4,4 +4,14 @@ declare namespace API {
     msg: string;
     data: T;
   }
+  interface Pagination<T> {
+    total: number;
+    items: T[];
+  }
+  interface ShortURL {
+    id: number;
+    origin: string;
+    shortURL: string;
+    createdAt: string;
+  }
 }

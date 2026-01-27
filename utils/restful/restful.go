@@ -12,3 +12,8 @@ type Restful[T any] struct {
 	Msg  string `json:"msg"`
 	Data T      `json:"data"`
 }
+
+type Pagination[T any] struct {
+	Total int64 `json:"total"`
+	Items []T   `json:"items"`
+}

@@ -10,6 +10,8 @@ type ShortURLRepo interface {
 	CreateShortURL(ctx context.Context, userID string, origin string, encoded string) (*models.ShortURL, error)
 	GetShortURL(ctx context.Context, encoded string) (*models.ShortURL, error)
 	GetShortURLByOrigin(ctx context.Context, userID string, origin string) (*models.ShortURL, error)
+	GetShortURLsByUserIDPagination(ctx context.Context, userID string, page int, pageSize int) (int64, []*models.ShortURL, error)
+	DeleteShortURL(ctx context.Context, userID string, id string) (*models.ShortURL, error)
 }
 
 type shortURLRepo struct{}
@@ -37,5 +39,24 @@ func (r shortURLRepo) CreateShortURL(ctx context.Context, userID string, origin 
 		Encoded: encoded,
 	}
 	err := utils.DB.WithContext(ctx).Create(&su).Error
+	return &su, err
+}
+
+func (r shortURLRepo) GetShortURLsByUserIDPagination(ctx context.Context, userID string, page int, pageSize int) (int64, []*models.ShortURL, error) {
+	var su []*models.ShortURL
+	var total int64
+	err := utils.DB.WithContext(ctx).Model(&models.ShortURL{}).
+		Where("user_id = ?", userID).
+		Offset((page - 1) * pageSize).
+		Limit(pageSize).
+		Find(&su).
+		Count(&total).
+		Error
+	return total, su, err
+}
+
+func (r shortURLRepo) DeleteShortURL(ctx context.Context, userID string, id string) (*models.ShortURL, error) {
+	var su models.ShortURL
+	err := utils.DB.WithContext(ctx).Where("user_id = ? AND id = ?", userID, id).Delete(&su).Error
 	return &su, err
 }

@@ -13,6 +13,8 @@ import (
 type ShortURLService interface {
 	CreateShortURL(ctx context.Context, userID string, origin string) (*models.ShortURL, error)
 	GetOriginURL(ctx context.Context, encoded string) (string, error)
+	GetShortURLsByUserIDPagination(ctx context.Context, userID string, page int, pageSize int) (int64, []*models.ShortURL, error)
+	DeleteShortURL(ctx context.Context, userID string, id string) error
 }
 
 type shortURLService struct {
@@ -76,4 +78,13 @@ func (s *shortURLService) GetOriginURL(ctx context.Context, encoded string) (str
 	}()
 
 	return shorturl.Origin, nil
+}
+
+func (s *shortURLService) GetShortURLsByUserIDPagination(ctx context.Context, userID string, page int, pageSize int) (int64, []*models.ShortURL, error) {
+	return s.ShortURLRepo.GetShortURLsByUserIDPagination(ctx, userID, page, pageSize)
+}
+
+func (s *shortURLService) DeleteShortURL(ctx context.Context, userID string, id string) error {
+	_, err := s.ShortURLRepo.DeleteShortURL(ctx, userID, id)
+	return err
 }

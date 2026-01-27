@@ -3,6 +3,7 @@ import { defineConfig } from "umi";
 export default defineConfig({
   routes: [
     { path: "/", component: "index" },
+    { path: "/manage", component: "manage" },
     { path: "/login", component: "login" },
     { path: "/callback", component: "callback" },
     { path: "/docs", component: "docs" },
@@ -24,4 +25,5 @@ export default defineConfig({
       changeOrigin: true,
     },
   },
+  esbuildMinifyIIFE: true,
 });
