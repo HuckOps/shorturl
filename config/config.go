@@ -27,7 +27,8 @@ type OIDC struct {
 }
 
 type service struct {
-	BloomfilterEnable bool `yaml:"bloomfilter_enable"`
+	BloomfilterEnable bool   `yaml:"bloomfilter_enable"`
+	OriginDomainRegex string `yaml:"origin_domain_regex"`
 }
 
 type Config struct {

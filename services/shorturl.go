@@ -3,6 +3,8 @@ package services
 import (
 	"context"
 	"fmt"
+	"net/url"
+	"regexp"
 	"shoturl/config"
 	"shoturl/models"
 	"shoturl/repo"
@@ -35,6 +37,21 @@ func NewShortURLService() ShortURLService {
 }
 
 func (s *shortURLService) CreateShortURL(ctx context.Context, userID string, origin string) (*models.ShortURL, error) {
+	if config.Cfg.Service.OriginDomainRegex != "" {
+		urlOrigin, err := url.Parse(origin)
+		if err != nil {
+			return nil, err
+		}
+		domain := urlOrigin.Hostname()
+		re, err := regexp.Compile(config.Cfg.Service.OriginDomainRegex)
+		if err != nil {
+			return nil, err
+		}
+		if !re.MatchString(domain) {
+			return nil, fmt.Errorf("origin domain not allow: %s", domain)
+		}
+	}
+
 	shorturl, err := s.ShortURLRepo.GetShortURLByOrigin(ctx, userID, origin)
 	if err == nil {
 		return shorturl, nil
