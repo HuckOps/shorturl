@@ -107,6 +107,7 @@ type ShortURLItem struct {
 	Origin    string    `json:"origin"`
 	ShortURL  string    `json:"shortURL"`
 	CreatedAt time.Time `json:"createdAt"`
+	Enabled   bool      `json:"enabled"`
 }
 
 func GetShortURLsByUserIDPagination(c *gin.Context) {
@@ -159,6 +160,7 @@ func GetShortURLsByUserIDPagination(c *gin.Context) {
 			Origin:    url.Origin,
 			ShortURL:  fmt.Sprintf("%s://%s/m/%s", config.Cfg.ShortURL.Protocol, config.Cfg.ShortURL.Host, url.Encoded),
 			CreatedAt: url.CreatedAt,
+			Enabled:   url.Enabled,
 		})
 	}
 
@@ -172,7 +174,11 @@ func GetShortURLsByUserIDPagination(c *gin.Context) {
 	})
 }
 
-func DeleteShortURL(c *gin.Context) {
+type UpdateShortURLRequest struct {
+	Enabled bool `json:"enabled"`
+}
+
+func UpdateShortURLStatus(c *gin.Context) {
 	id := c.Param("id")
 
 	verifier, ok := c.Get("verifier")
@@ -193,19 +199,29 @@ func DeleteShortURL(c *gin.Context) {
 		})
 		return
 	}
+
+	req := UpdateShortURLRequest{}
+	if err := c.BindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, restful.Restful[any]{
+			Code: restful.Fail,
+			Msg:  "参数错误",
+			Data: nil,
+		})
+		return
+	}
+
 	svc := services.NewShortURLService()
-	err := svc.DeleteShortURL(c, verifierInfo.Subject, id)
-	if err != nil {
+	if err := svc.SwitchShortURLStatus(c, verifierInfo.Subject, id, req.Enabled); err != nil {
 		c.JSON(http.StatusInternalServerError, restful.Restful[any]{
 			Code: restful.Fail,
-			Msg:  fmt.Sprintf("删除失败: %s", err.Error()),
+			Msg:  fmt.Sprintf("更新失败: %s", err.Error()),
 			Data: nil,
 		})
 		return
 	}
 	c.JSON(http.StatusOK, restful.Restful[any]{
 		Code: restful.Success,
-		Msg:  "删除成功",
+		Msg:  "更新成功",
 		Data: nil,
 	})
 }

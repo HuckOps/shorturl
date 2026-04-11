@@ -8,6 +8,7 @@ import (
 
 	"github.com/redis/go-redis/v9"
 	"gorm.io/driver/mysql"
+	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
@@ -16,7 +17,18 @@ var DB *gorm.DB
 var Rds *redis.Client
 
 func InitDB() error {
-	db, err := gorm.Open(mysql.Open(config.Cfg.MysqlDSN), &gorm.Config{
+	var dialect gorm.Dialector
+	if config.Cfg.MysqlDSN != "" {
+		dialect = mysql.Open(
+			config.Cfg.MysqlDSN,
+		)
+	} else if config.Cfg.PgDSN != "" {
+		dialect = postgres.Open(
+			config.Cfg.PgDSN,
+		)
+	}
+
+	db, err := gorm.Open(dialect, &gorm.Config{
 		SkipDefaultTransaction: true,
 		PrepareStmt:            true,
 		Logger:                 logger.Default.LogMode(logger.Info),

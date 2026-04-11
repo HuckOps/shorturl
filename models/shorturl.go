@@ -14,6 +14,7 @@ type ShortURL struct {
 
 	Origin  string `gorm:"type:varchar(500);unique" json:"origin"`
 	Encoded string `gorm:"type:varchar(200);unique" json:"encoded"`
+	Enabled bool   `gorm:"default:true" json:"enabled"`
 
 	UserID string `gorm:"type:varchar(200)" json:"user_id"`
 }

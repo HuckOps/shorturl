@@ -1,6 +1,6 @@
-import { deleteShortURL, getShortURLs } from "@/service/api";
+import { deleteShortURL, enableShortURL, getShortURLs } from "@/service/api";
 import { useEffect, useState } from "react";
-import { Button, message, Popconfirm, Table } from "tdesign-react";
+import { Button, message, Popconfirm, Switch, Table } from "tdesign-react";
 import Title from "tdesign-react/es/typography/Title";
 
 export default function () {
@@ -59,14 +59,18 @@ export default function () {
       key: "actions",
       cell: ({ row }: { row: API.ShortURL }) => (
         <div>
-          <Popconfirm
-            content="确认删除吗？"
-            onConfirm={() => handlerDelete(row.id)}
-          >
-            <Button size="small" variant="outline" theme="danger">
-              删除
-            </Button>
-          </Popconfirm>
+          <Switch
+            value={row.enabled}
+            onChange={async (checked) => {
+              const result = await enableShortURL(
+                row.id,
+                checked ? true : false
+              );
+              if (!result) return;
+              message.success("操作成功");
+              fetchShortURLs();
+            }}
+          />
         </div>
       ),
     },

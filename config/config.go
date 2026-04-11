@@ -34,6 +34,7 @@ type service struct {
 type Config struct {
 	MachineID int64            `yaml:"machine_id"`
 	MysqlDSN  string           `yaml:"mysql_dsn"`
+	PgDSN     string           `yaml:"pg_dsn"`
 	Redis     redis            `yaml:"redis"`
 	ShortURL  shorturlEntrance `yaml:"shouturl_entrance"`
 	OIDC      OIDC             `yaml:"oidc"`

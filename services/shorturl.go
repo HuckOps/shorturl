@@ -23,7 +23,7 @@ type ShortURLService interface {
 	CreateShortURL(ctx context.Context, userID string, origin string) (*models.ShortURL, error)
 	GetOriginURL(ctx context.Context, encoded string) (string, error)
 	GetShortURLsByUserIDPagination(ctx context.Context, userID string, page int, pageSize int) (int64, []*models.ShortURL, error)
-	DeleteShortURL(ctx context.Context, userID string, id string) error
+	SwitchShortURLStatus(ctx context.Context, userID string, id string, enabled bool) error
 }
 
 type shortURLService struct {
@@ -111,9 +111,15 @@ func (s *shortURLService) GetOriginURL(ctx context.Context, encoded string) (str
 	// 布隆过滤器返回true或未启用，继续查询缓存和数据库
 	var origin string
 
-	// 尝试从缓存获取，缓存失败不影响主流程
-	if err := utils.Rds.Get(ctx, encoded).Scan(&origin); err == nil {
-		return origin, nil
+	// 尝试从缓存获取，缓流程
+
+	if cache, err := utils.Rds.HGetAll(ctx, encoded).Result(); err == nil && cache != nil && len(cache) > 0 {
+		origin = cache["origin"]
+		if cache["enabled"] == "true" {
+			return origin, nil
+		} else {
+			return "", fmt.Errorf("链接已禁用")
+		}
 	}
 
 	// 缓存未命中或Redis故障，查询数据库
@@ -127,12 +133,16 @@ func (s *shortURLService) GetOriginURL(ctx context.Context, encoded string) (str
 		cacheCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 
-		err := utils.Rds.Set(
+		err := utils.Rds.HSet(
 			cacheCtx,
 			encoded,
-			shorturl.Origin,
-			3600*time.Second,
+			"origin", shorturl.Origin,
+			"enabled", fmt.Sprintf("%v", shorturl.Enabled),
 		).Err()
+
+		if err == nil {
+			utils.Rds.Expire(cacheCtx, encoded, 3600*time.Second)
+		}
 
 		if err != nil {
 			logger.SugaredLogger.Warn("Set cache failed (non-critical)",
@@ -141,14 +151,41 @@ func (s *shortURLService) GetOriginURL(ctx context.Context, encoded string) (str
 		}
 	}()
 
-	return shorturl.Origin, nil
+	if shorturl.Enabled {
+		return shorturl.Origin, nil
+	}
+
+	return "", fmt.Errorf("链接已禁用")
 }
 
 func (s *shortURLService) GetShortURLsByUserIDPagination(ctx context.Context, userID string, page int, pageSize int) (int64, []*models.ShortURL, error) {
 	return s.ShortURLRepo.GetShortURLsByUserIDPagination(ctx, userID, page, pageSize)
 }
 
-func (s *shortURLService) DeleteShortURL(ctx context.Context, userID string, id string) error {
-	_, err := s.ShortURLRepo.DeleteShortURL(ctx, userID, id)
+func (s *shortURLService) SwitchShortURLStatus(ctx context.Context, userID string, id string, enabled bool) error {
+	shorturl, err := s.ShortURLRepo.SwitchShortURLStatus(ctx, userID, id, enabled)
+	if err != nil {
+		return err
+	}
+	// 异步更新缓存
+	go func() {
+		cacheCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		err := utils.Rds.HSet(
+			cacheCtx,
+			shorturl.Encoded,
+			"enabled", fmt.Sprintf("%v", enabled),
+		).Err()
+
+		if err == nil {
+			utils.Rds.Expire(cacheCtx, shorturl.Encoded, 3600*time.Second)
+		}
+
+		if err != nil {
+			logger.SugaredLogger.Warn("Set cache failed (non-critical)",
+				zap.String("id", id),
+				zap.Error(err))
+		}
+	}()
 	return err
 }

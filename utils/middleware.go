@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"log"
 	"net/http"
 	"strings"
 
@@ -12,12 +13,15 @@ func AuthMiddleware() gin.HandlerFunc {
 		authorization := c.Request.Header.Get("Authorization")
 		if authorization == "" {
 			c.String(http.StatusUnauthorized, "未授权")
+			c.Abort()
 			return
 		}
 		token := strings.TrimPrefix(authorization, "Bearer ")
 		verifier, err := Verifier.Verify(c.Request.Context(), token)
 		if err != nil {
+			log.Printf("Verify token failed: %v", err)
 			c.String(http.StatusUnauthorized, "无效的token")
+			c.Abort()
 			return
 		}
 		c.Set("verifier", *verifier)

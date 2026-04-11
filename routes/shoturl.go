@@ -12,7 +12,7 @@ func ShortURL(e *gin.Engine) {
 	{
 		ShortURLMap.POST("", utils.AuthMiddleware(), handlers.CreateShortURL)
 		ShortURLMap.GET("", utils.AuthMiddleware(), handlers.GetShortURLsByUserIDPagination)
-		ShortURLMap.DELETE("/:id", utils.AuthMiddleware(), handlers.DeleteShortURL)
+		ShortURLMap.PUT("/:id", utils.AuthMiddleware(), handlers.UpdateShortURLStatus)
 	}
 
 	e.GET("/m/:encoded", handlers.RedirectShortURL)

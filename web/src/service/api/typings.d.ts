@@ -13,5 +13,6 @@ declare namespace API {
     origin: string;
     shortURL: string;
     createdAt: string;
+    enabled: boolean;
   }
 }

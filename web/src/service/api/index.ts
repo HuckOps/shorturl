@@ -18,3 +18,9 @@ export async function getShortURLs(page: number, pageSize: number) {
 export async function deleteShortURL(id: number) {
   return await request.delete<API.Restful<any>>(`/api/shorturl/${id}`);
 }
+
+export async function enableShortURL(id: number, enabled: boolean) {
+  return await request.put<API.Restful<any>>(`/api/shorturl/${id}`, {
+    data: { enabled },
+  });
+}
