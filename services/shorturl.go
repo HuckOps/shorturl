@@ -115,6 +115,11 @@ func (s *shortURLService) GetOriginURL(ctx context.Context, encoded string) (str
 
 	if cache, err := utils.Rds.HGetAll(ctx, encoded).Result(); err == nil && cache != nil && len(cache) > 0 {
 		origin = cache["origin"]
+		if origin == "" {
+			logger.SugaredLogger.Warn("Cache hit, but origin is empty",
+				zap.String("encoded", encoded))
+			return "", fmt.Errorf("链接缓存已失效，请稍后重试")
+		}
 		if cache["enabled"] == "true" {
 			return origin, nil
 		} else {
@@ -171,7 +176,15 @@ func (s *shortURLService) SwitchShortURLStatus(ctx context.Context, userID strin
 	go func() {
 		cacheCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		err := utils.Rds.HSet(
+		exists, err := utils.Rds.Exists(cacheCtx, shorturl.Encoded).Result()
+		if err != nil || exists == 0 {
+			logger.SugaredLogger.Warn("Check cache exists failed or cache not exists, skip update",
+				zap.String("id", id),
+				zap.Error(err))
+			return
+		}
+
+		err = utils.Rds.HSet(
 			cacheCtx,
 			shorturl.Encoded,
 			"enabled", fmt.Sprintf("%v", enabled),
