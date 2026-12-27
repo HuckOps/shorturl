@@ -15,7 +15,8 @@
       "migrations_dir": "migrations"
     }
   ],
-  "observability": { "enabled": true }
-  // Turnstile 密钥不在 vars 里声明：siteKey/secret 由 Terraform 创建 widget 后
-  // 通过 `wrangler secret put` 注入（避免 wrangler deploy 覆盖为明文测试值）
+  "observability": { "enabled": true },
+  // Turnstile siteKey（公开值）：TF CI 跑成前先用官方测试密钥撑住前端
+  // 换真实密钥时：删掉这条 vars，改用 wrangler secret put TURNSTILE_SITE_KEY
+  "vars": { "TURNSTILE_SITE_KEY": "1x00000000000000000000AA" }
 }
