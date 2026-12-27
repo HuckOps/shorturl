@@ -8,3 +8,6 @@ node_modules
 # Worker 本地密钥与状态（绝不提交）
 worker/.dev.vars
 worker/.wrangler/
+
+# worker 构建产物（同步到 huckops_tf 用）
+worker/dist/

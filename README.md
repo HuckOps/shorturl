@@ -22,22 +22,28 @@ npm run db:apply:local
 npm run dev          # http://127.0.0.1:8787（用 Turnstile 官方测试密钥，永远通过）
 ```
 
-## 部署
+## 部署（全链路 Terraform 管理）
+
+生产环境（**slnk.cc.cd**）全部资源由 `huckops_tf` 仓库的 `shorturl.tf` 管理，Terraform Cloud 在 push 后自动 apply：
+D1 数据库、Worker 脚本（bundle + 静态前端 + 绑定 + Turnstile 密钥）、Turnstile widget、自定义域名、限流规则。
+**不再使用 `wrangler deploy` 部署生产**（`wrangler.jsonc` 仅供本地开发与 D1 迁移）。
 
 ```bash
 cd worker
-npx wrangler d1 create shorturl            # 把 database_id 填入 wrangler.jsonc
-npm run db:apply:remote
-npx wrangler secret put TURNSTILE_SECRET   # 真实 Turnstile 密钥（见下）
-npm run deploy
+npm run sync:tf -- C:\Users\Admin\Desktop\huckops_tf   # 构建 bundle → 同步到 TF 仓库 shorturl-worker/
+# 然后提交 & 推送 huckops_tf，TFC 自动 apply
 ```
 
-## 接入真实 Turnstile
+**首次建库后迁移一次**（TF 新建的 D1 是空库）：
 
-1. CF 控制台 → Turnstile → Add widget（域名填你的 workers.dev 域名或自定义域）
-2. 拿到 **Site Key**（公开）：替换 `worker/wrangler.jsonc` 里 `TURNSTILE_SITE_KEY` 后重新 deploy
-3. 拿到 **Secret Key**（保密）：`npx wrangler secret put TURNSTILE_SECRET`
-4. 本地测试一直可用官方测试密钥（`1x000…AA`），生产务必换真实密钥
+```bash
+npx wrangler d1 migrations apply shorturl --remote
+```
+
+## Turnstile
+
+由 TF 自动接线：`cloudflare_turnstile_widget.shorturl` 的 sitekey/secret 经 `secret_text` 绑定直接注入 Worker，零人工。
+本地开发用 `.dev.vars` 里的官方测试密钥（永远通过）；生产为真实密钥。
 
 ## 接口
 

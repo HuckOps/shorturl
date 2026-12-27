@@ -1,5 +1,7 @@
 {
-  // 全 CF 部署：静态前端 + API + 跳转，同一个 Worker
+  // ⚠️ 生产环境完全由 Terraform 管理（huckops_tf/shorturl.tf：脚本/bundle/静态资源/绑定/Turnstile 密钥/域名/限流）
+  // 本文件仅供本地开发（wrangler dev）与 D1 迁移（wrangler d1 migrations apply）使用。
+  // 发布流程：npm run sync:tf -- <huckops_tf 路径> → 推 huckops_tf → Terraform Cloud 自动 apply
   "name": "shorturl",
   "main": "src/index.ts",
   "compatibility_date": "2026-01-01",
@@ -11,12 +13,10 @@
     {
       "binding": "DB",
       "database_name": "shorturl",
-      "database_id": "3311cd29-4718-442d-8fb3-49bc645cdc38",
+      "database_id": "04ec9b43-5df3-45b4-8bb0-c10c9a2407c8",
       "migrations_dir": "migrations"
     }
   ],
-  "observability": { "enabled": true },
-  // Turnstile siteKey（公开值）：TF CI 跑成前先用官方测试密钥撑住前端
-  // 换真实密钥时：删掉这条 vars，改用 wrangler secret put TURNSTILE_SITE_KEY
-  "vars": { "TURNSTILE_SITE_KEY": "1x00000000000000000000AA" }
+  "observability": { "enabled": true }
+  // 本地 Turnstile 测试密钥在 .dev.vars；生产密钥由 TF 注入（secret_text 绑定）
 }
