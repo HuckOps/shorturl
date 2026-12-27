@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { shortUrls } from "./db/schema";
 import { verifyTurnstile } from "./turnstile";
-import type { Env } from "./types";
+import { readSecret, type Env } from "./types";
 
 const app = new Hono<{ Bindings: Env["Bindings"] }>();
 
@@ -33,13 +33,13 @@ function shortUrlOf(requestUrl: string, code: string): string {
 }
 
 /** 前端配置：Turnstile 站点密钥（公开信息） */
-app.get("/api/config", (c) => c.json({ siteKey: c.env.TURNSTILE_SITE_KEY ?? "" }));
+app.get("/api/config", async (c) => c.json({ siteKey: await readSecret(c.env.TURNSTILE_SITE_KEY) }));
 
 interface CreateBody { origin?: unknown; turnstileToken?: unknown }
 
 /** 匿名创建短链：Turnstile 人机验证 + URL 校验 + 参数化写入 */
 app.post("/api/shorten", async (c) => {
-  const secret = c.env.TURNSTILE_SECRET;
+  const secret = await readSecret(c.env.TURNSTILE_SECRET);
   if (!secret) return c.json({ ok: false, error: "服务端未配置 TURNSTILE_SECRET" }, 503);
 
   let body: CreateBody;
