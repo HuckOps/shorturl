@@ -1,10 +1,7 @@
-config.yaml
-.idea
-
 node_modules
 .env
 .env.local
-.umi
+
 # Worker 本地密钥与状态（绝不提交）
 worker/.dev.vars
 worker/.wrangler/
