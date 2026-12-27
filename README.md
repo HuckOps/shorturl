@@ -1,310 +1,49 @@
-# ShortURL Service
+# shorturl（Cloudflare 版）
 
-A high-performance URL shortener service built with Go, Gin framework, Redis caching, and Bloom filter for fault tolerance.
+原 Go + Gin + GORM + Redis + OIDC 版本已完整保留在仓库根目录（`handlers/`、`services/` 等仅作参考，不再使用）。
+**`worker/` 是当前生效的 Cloudflare 全栈实现**：Hono + Drizzle + D1，前端静态页由同一 Worker 托管。
 
-## Features
+## 与原版的差异
 
-### Core Features
+| 变更 | 说明 |
+|---|---|
+| ✂️ 移除短链管理 | 删除管理页、分页列表、启停接口（`/api/shorturls` 相关全部下线） |
+| ✂️ 移除登录 | 删除 OIDC（前后端），创建短链不再需要账号 |
+| ✅ CF 适配 | Go 后端重写为 Workers TS：D1 替代 MySQL/PG，随机 base62 短码替代 Redis+布隆过滤器+雪花ID |
+| ✅ CF 人机验证 | Turnstile：前端组件 + 服务端 siteverify 校验，防匿名滥用 |
+| ✨ 前端重做 | 单文件现代 UI（渐变+玻璃拟态），无构建步骤 |
 
-- **URL Shortening**: Convert long URLs into short, easy-to-share links
-- **High Performance**: Optimized with Redis caching for fast access
-- **RESTful API**: Clean and simple API endpoints
-- **Snowflake ID**: Generate unique short IDs using Snowflake algorithm
-- **Database Support**: Persistent storage with MySQL integration
-- **Configurable**: YAML-based configuration for easy setup
-
-### Advanced Features
-
-- **Bloom Filter**: Fast existence check to reduce database load
-- **Fault Tolerance**: Graceful degradation when Redis is unavailable
-- **Data Consistency**: Write protection when Redis is down
-- **Structured Logging**: Production-grade logging with Zap
-- **OIDC Authentication**: Secure user authentication
-
-## Tech Stack
-
-### Backend
-
-- **Go 1.25.5**: Backend language
-- **Gin 1.11.0**: HTTP web framework
-- **Redis**: Caching layer and Bloom filter storage
-- **MySQL**: Persistent database storage
-- **GORM**: ORM library for database operations
-- **Zap**: Structured logging
-- **Snowflake**: Unique ID generation
-
-### Frontend
-
-- **React**: UI framework
-- **UmiJS**: Application framework
-- **TDesign**: UI component library
-- **OIDC**: Authentication
-
-## Architecture
-
-### Data Flow
-
-#### Create Short URL
-
-```
-Request → Bloom Filter Check → Database Write → Response
-         ↓
-    Redis Down → Reject Request (Protect Data Consistency)
-```
-
-#### Get Origin URL
-
-```
-Request → Bloom Filter Check → Cache → Response
-         ↓              ↓
-    Redis Down → Database Query (Graceful Degradation)
-```
-
-### Fault Tolerance Strategy
-
-| Scenario      | Write Operation | Read Operation          | Data Consistency |
-| ------------- | --------------- | ----------------------- | ---------------- |
-| Normal        | ✅ Allowed      | ✅ Cache + Bloom Filter | ✅ Consistent    |
-| Redis Down    | ❌ Rejected     | ✅ Database Only        | ✅ Protected     |
-| Database Down | ❌ Rejected     | ❌ Failed               | ✅ Protected     |
-
-## Installation
-
-### Prerequisites
-
-- Go 1.25.5+
-- Redis 6.0+ (with Bloom Filter module)
-- MySQL 5.7+
-- Node.js 16+ (for frontend)
-
-### Backend Setup
-
-1. Clone the repository:
+## 开发
 
 ```bash
-git clone https://github.com/HuckOps/shorturl.git
-cd shorturl
-```
-
-2. Install dependencies:
-
-```bash
-go mod download
-```
-
-3. Copy and configure the config file:
-
-```bash
-cp config.yaml.example config.yaml
-```
-
-Edit `config.yaml` with your settings:
-
-```yaml
-mysql_dsn: user:password@tcp(localhost:3306)/shorturl?charset=utf8mb4&parseTime=True&loc=Local
-
-redis:
-  addr: localhost:6379
-  password: ""
-  DB: 0
-
-machine_id: 1
-
-service:
-  bloomfilter_enable: true
-
-shouturl_entrance:
-  protocol: http
-  host: localhost:8080
-
-auth:
-  provider: https://your-oidc-provider.com
-  client_id: your-client-id
-  client_secret: your-client-secret
-  redirect_url: http://localhost:8080/callback
-```
-
-4. Initialize database:
-
-```bash
-# Create database
-mysql -u root -p -e "CREATE DATABASE shorturl CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-
-# Run migrations (if using GORM AutoMigrate)
-go run cmd/migrate/main.go
-```
-
-5. Run the service:
-
-```bash
-go run cmd/server/main.go --config=config.yaml
-```
-
-### Frontend Setup
-
-1. Install dependencies:
-
-```bash
-cd web
+cd worker
 npm install
+npm run db:apply:local
+npm run dev          # http://127.0.0.1:8787（用 Turnstile 官方测试密钥，永远通过）
 ```
 
-2. Start development server:
+## 部署
 
 ```bash
-npm run dev
+cd worker
+npx wrangler d1 create shorturl            # 把 database_id 填入 wrangler.jsonc
+npm run db:apply:remote
+npx wrangler secret put TURNSTILE_SECRET   # 真实 Turnstile 密钥（见下）
+npm run deploy
 ```
 
-3. Build for production:
+## 接入真实 Turnstile
 
-```bash
-npm run build
-```
+1. CF 控制台 → Turnstile → Add widget（域名填你的 workers.dev 域名或自定义域）
+2. 拿到 **Site Key**（公开）：替换 `worker/wrangler.jsonc` 里 `TURNSTILE_SITE_KEY` 后重新 deploy
+3. 拿到 **Secret Key**（保密）：`npx wrangler secret put TURNSTILE_SECRET`
+4. 本地测试一直可用官方测试密钥（`1x000…AA`），生产务必换真实密钥
 
-## Usage
+## 接口
 
-### API Endpoints
-
-#### Create Short URL
-
-```bash
-curl -X POST http://localhost:8080/api/shorturl \
-  -H "Authorization: Bearer YOUR_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"origin": "https://example.com/very/long/url"}'
-```
-
-#### Redirect to Original URL
-
-```bash
-curl http://localhost:8080/m/abc123
-```
-
-#### List User's Short URLs
-
-```bash
-curl -X GET http://localhost:8080/api/shorturl/manage?page=1&pageSize=10 \
-  -H "Authorization: Bearer YOUR_TOKEN"
-```
-
-#### Delete Short URL
-
-```bash
-curl -X DELETE http://localhost:8080/api/shorturl/{id} \
-  -H "Authorization: Bearer YOUR_TOKEN"
-```
-
-### Bloom Filter Management
-
-#### Rebuild Bloom Filter
-
-When you need to rebuild the Bloom filter (e.g., after data import or recovery):
-
-```bash
-go run cmd/bloomfilterRebuilder/main.go --config=config.yaml --chunk-size=10000
-```
-
-**Options**:
-
-- `--config`: Path to config file (default: `config.yaml`)
-- `--chunk-size`: Number of records to process per chunk (default: `10000`)
-
-## Configuration
-
-### Bloom Filter Configuration
-
-```yaml
-service:
-  bloomfilter_enable: true # Enable/disable bloom filter
-```
-
-When `bloomfilter_enable` is set to `false`:
-
-- Bloom filter checks are skipped
-- All requests go directly to database
-- No write protection when Redis is down
-
-### Redis Configuration
-
-```yaml
-redis:
-  addr: localhost:6379
-  password: ""
-  DB: 0
-```
-
-**Note**: Ensure Redis has the Bloom Filter module loaded (Redis Stack or RedisBloom).
-
-## Monitoring
-
-### Logs
-
-The service uses structured logging with Zap. Logs include:
-
-- Request/response details
-- Bloom filter operations
-- Cache hits/misses
-- Error tracking
-
-Example log entry:
-
-```json
-{
-  "time": "2024-01-15T10:30:00Z",
-  "level": "debug",
-  "msg": "Check from bloomfilter",
-  "encoded": "abc123",
-  "exists": true,
-  "error": null
-}
-```
-
-### Metrics (Future Enhancement)
-
-Consider adding Prometheus metrics for:
-
-- Request rate
-- Cache hit ratio
-- Bloom filter false positive rate
-- Response time percentiles
-
-## Troubleshooting
-
-### Redis Connection Issues
-
-If Redis is down:
-
-- **Write operations**: Will be rejected with "Service temporarily unavailable"
-- **Read operations**: Will fall back to database (slower but available)
-- **Solution**: Fix Redis connection or disable Bloom filter temporarily
-
-### Bloom Filter False Positives
-
-If you encounter false positives:
-
-- **Cause**: Bloom filter has a small false positive rate (typically < 1%)
-- **Impact**: Minor - will check database and return appropriate error
-- **Solution**: Rebuild Bloom filter with larger capacity
-
-### Data Consistency Issues
-
-If you suspect data inconsistency:
-
-1. Check logs for database write failures
-2. Rebuild Bloom filter:
-   ```bash
-   go run cmd/bloomfilterRebuilder/main.go --config=config.yaml
-   ```
-3. Verify data in both database and Bloom filter
-
-## License
-
-MIT
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-## Support
-
-For issues and questions, please open an issue on GitHub.
+| 路由 | 说明 |
+|---|---|
+| `GET /api/config` | 返回 Turnstile siteKey |
+| `POST /api/shorten` | `{origin, turnstileToken}` → `{ok, code, shortUrl}`；Turnstile 校验 + URL 白名单(http/https) + 参数化写入 |
+| `GET /m/:code` | 302 跳转（D1 参数化查询，防注入） |
+| `GET /` | 静态首页（Worker 静态资源托管） |

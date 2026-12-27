@@ -1,0 +1,21 @@
+{
+  // 全 CF 部署：静态前端 + API + 跳转，同一个 Worker
+  "name": "shorturl",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-01-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "shorturl",
+      "database_id": "3311cd29-4718-442d-8fb3-49bc645cdc38",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "observability": { "enabled": true }
+  // Turnstile 密钥不在 vars 里声明：siteKey/secret 由 Terraform 创建 widget 后
+  // 通过 `wrangler secret put` 注入（避免 wrangler deploy 覆盖为明文测试值）
+}
