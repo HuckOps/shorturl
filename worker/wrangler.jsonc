@@ -1,7 +1,7 @@
 {
-  // 生产发版：Cloudflare Workers Builds 直连 GitHub 本仓库，push master 自动构建部署（根目录 worker/，构建 npm ci，部署 npx wrangler deploy）
-  // 基础设施（D1 / Turnstile widget / 自定义域名 / 限流）由 huckops_tf/shorturl.tf 管理
-  // P.S. wrangler deploy 默认保留已存在的 secret_text（keepSecrets），所以 TURNSTILE_SITE_KEY / TURNSTILE_SECRET 不在本文件声明
+  // 生产全链路由 Terraform 管理（huckops_tf/shorturl.tf：Worker 脚本+前端+绑定+密钥 / D1 / Turnstile widget / 自定义域名 / 限流）
+  // 本文件仅供本地开发（wrangler dev）与 D1 迁移（wrangler d1 migrations apply）使用
+  // 发布流程：npm run sync:tf -- <huckops_tf 路径> → 提交推送 huckops_tf → Terraform Cloud 自动 apply
   "name": "shorturl",
   "main": "src/index.ts",
   "compatibility_date": "2026-01-01",
@@ -18,5 +18,5 @@
     }
   ],
   "observability": { "enabled": true }
-  // 本地 Turnstile 测试密钥在 .dev.vars；生产真实密钥为 Worker 上已存的 secret_text 绑定（wrangler secret list 可查）
+  // 本地 Turnstile 测试密钥在 .dev.vars；生产真实密钥由 TF 从 Turnstile widget 资源直接注入 secret_text
 }
